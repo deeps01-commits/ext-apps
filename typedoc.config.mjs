@@ -63,7 +63,7 @@ const config = {
   },
   includeVersion: false,
   categorizeByGroup: true,
-  groupOrder: ["Getting Started", "Security", "Modules", "*"],
+  groupOrder: ["Getting Started", "Security", "API Documentation", "*"],
   navigation: {
     includeGroups: true,
   },
@@ -78,10 +78,10 @@ const config = {
   plugin: [
     "typedoc-github-theme",
     "./scripts/typedoc-plugin-base-sdk-links.mjs",
-    "./scripts/typedoc-plugin-fix-mermaid-entities.mjs",
     "./scripts/typedoc-plugin-seo.mjs",
     "./scripts/typedoc-plugin-mcpstyle.mjs",
     "@boneskull/typedoc-plugin-mermaid",
+    "./scripts/typedoc-plugin-fix-mermaid-entities.mjs",
   ],
   ignoredHighlightLanguages: ["mermaid"],
   locales: {
