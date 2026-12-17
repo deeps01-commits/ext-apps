@@ -16,7 +16,7 @@ interface EventSlot<T = unknown> {
  *
  * @typeParam EventMap - Maps event names to their listener parameter types.
  */
-export class EventDispatcher<EventMap extends Record<string, unknown>> {
+export class EventDispatcher<EventMap extends object> {
   private readonly _eventSlots = new Map<keyof EventMap, EventSlot>();
 
   /** Set, replace, or clear the singular handler for an event. */
@@ -24,8 +24,13 @@ export class EventDispatcher<EventMap extends Record<string, unknown>> {
     event: K,
     handler: ((params: EventMap[K]) => void) | undefined,
   ): void {
-    const slot = this._ensureEventSlot(event);
-    if (slot.onHandler && handler) {
+    const existing = this._eventSlots.get(event) as
+      | EventSlot<EventMap[K]>
+      | undefined;
+    if (!handler && !existing) return;
+
+    const slot = existing ?? this._ensureEventSlot(event);
+    if (slot.onHandler && handler && slot.onHandler !== handler) {
       console.warn(
         `[MCP Apps] on${String(event)} handler replaced. ` +
           `Use addEventListener("${String(event)}", …) to add multiple listeners without replacing.`,
@@ -72,8 +77,9 @@ export class EventDispatcher<EventMap extends Record<string, unknown>> {
       | EventSlot<EventMap[K]>
       | undefined;
     if (!slot) return;
+    const listeners = [...slot.listeners];
     slot.onHandler?.(params);
-    for (const l of [...slot.listeners]) l(params);
+    for (const l of listeners) l(params);
   }
 
   private _ensureEventSlot<K extends keyof EventMap>(
@@ -102,23 +108,24 @@ export class EventDispatcher<EventMap extends Record<string, unknown>> {
  * @internal
  */
 export class MethodRegistry {
-  private readonly _methods = new Set<string>();
+  private readonly _methods = new Map<string, string>();
 
   /** Claim `method`. Throws if a handler is already registered for it. */
   claim(method: string, via: string): void {
-    if (this._methods.has(method)) {
+    const existingVia = this._methods.get(method);
+    if (existingVia !== undefined) {
       throw new Error(
-        `Handler for "${method}" already registered (via ${via}). ` +
+        `Handler for "${method}" already registered (via ${existingVia}). ` +
           `Use addEventListener() to attach multiple listeners, ` +
           `or the on* setter for replace semantics.`,
       );
     }
-    this._methods.add(method);
+    this._methods.set(method, via);
   }
 
   /** Claim `method` with replace semantics (never throws). */
-  replace(method: string): void {
-    this._methods.add(method);
+  replace(method: string, via = "on* setter"): void {
+    this._methods.set(method, via);
   }
 
   /** Release `method` so it can be claimed again. */
